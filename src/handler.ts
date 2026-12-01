@@ -21,8 +21,10 @@ function modal(destination: Destination, initialText: string) {
       {
         type: 'input', block_id: 'body', optional: true,
         label: { type: 'plain_text', text: '本文' },
-        element: { type: 'plain_text_input', action_id: 'text', multiline: true,
-          max_length: 2000, initial_value: initialText || undefined },
+        element: {
+          type: 'plain_text_input', action_id: 'text', multiline: true,
+          max_length: 2000, initial_value: initialText || undefined
+        },
       },
       {
         type: 'input', block_id: 'image', optional: true,
@@ -74,12 +76,12 @@ export function createHandler(
         trigger = payload.trigger_id;
         body = payload.text;
       } else if (encoded !== null && payload.type === 'message_action' &&
-                 payload.callback_id === 'anonymous_reply') {
+        payload.callback_id === 'anonymous_reply') {
         destination = { channel: payload.channel?.id, thread: payload.message?.thread_ts ?? payload.message?.ts };
         if (!validTs(destination.thread)) return new Response(null, { status: 400 });
         trigger = payload.trigger_id;
       } else if (encoded !== null && payload.type === 'view_submission' &&
-                 payload.view?.callback_id === 'anonymous_post') {
+        payload.view?.callback_id === 'anonymous_post') {
         submission = true;
         destination = JSON.parse(payload.view.private_metadata);
         body = payload.view.state?.values?.body?.text?.value;
@@ -88,7 +90,7 @@ export function createHandler(
         return new Response(null, { status: 400 });
       }
       if (!validId(user) || !validId(destination.channel) ||
-          (destination.thread !== undefined && !validTs(destination.thread))) {
+        (destination.thread !== undefined && !validTs(destination.thread))) {
         return new Response(null, { status: 400 });
       }
     } catch {
@@ -109,7 +111,8 @@ export function createHandler(
       if (typeof trigger !== 'string' || !trigger) return new Response(null, { status: 400 });
       // The trigger expires in three seconds. Start the API call immediately and bound the ACK wait.
       try {
-        await slack('views.open', { trigger_id: trigger,
+        await slack('views.open', {
+          trigger_id: trigger,
           view: modal(destination, typeof body === 'string' ? body.slice(0, 2000) : ''),
         }, Math.max(1, 2300 - (Date.now() - received)));
         return new Response();
@@ -123,7 +126,7 @@ export function createHandler(
     const text = typeof body === 'string' ? body.trim() : '';
     const files = fileList ?? [];
     if (!Array.isArray(files) || files.length > 1 ||
-        (files.length === 1 && !/^F[A-Z0-9]+$/.test(files[0]?.id ?? ''))) {
+      (files.length === 1 && !/^F[A-Z0-9]+$/.test(files[0]?.id ?? ''))) {
       return errors('image', '画像は1枚まで添付できます。');
     }
     const image = files[0]?.id;
