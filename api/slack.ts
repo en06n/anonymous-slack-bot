@@ -5,9 +5,9 @@ import { slackClient } from '../src/slack.js';
 
 const token = process.env.SLACK_BOT_TOKEN ?? '';
 const slack = slackClient(token);
+type PublishPost = Parameters<typeof createHandler>[2];
 
-// SlackからのHTTP POST通信を受け取る
-export const POST = createHandler(process.env, slack, async ({ channel, thread }, text, image) => {
+const publishPost: PublishPost = async ({ channel, thread }, text, image) => {
   if (image) {
     await publishImage(slack, token, image, channel, thread, text);
     return;
@@ -15,4 +15,10 @@ export const POST = createHandler(process.env, slack, async ({ channel, thread }
   await slack('chat.postMessage', {
     channel, text, thread_ts: thread, mrkdwn: false, unfurl_links: false, unfurl_media: false,
   });
-}, waitUntil);
+};
+
+const handleSlackRequest = createHandler(process.env, slack, publishPost, waitUntil);
+
+export function POST(request: Request): Promise<Response> {
+  return handleSlackRequest(request);
+}
